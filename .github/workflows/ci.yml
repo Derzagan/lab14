@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Получение кода из Git
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Установка Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -35,8 +35,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -48,9 +48,12 @@ jobs:
           --html=reports/test-report.html --self-contained-html
           --cov=app --cov-report=term --cov-report=xml:reports/coverage.xml
           --cov-report=html:reports/htmlcov
+      - name: Уведомление о результатах тестов (аннотации и сводка)
+        if: always()
+        run: python ci/report_tests.py reports/junit.xml
       - name: Сохранение артефактов тестирования
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: reports/
@@ -61,8 +64,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -74,7 +77,7 @@ jobs:
       - name: pylint (качество кода)
         run: pylint app --exit-zero | tee reports/pylint.txt
       - name: Сохранение отчётов анализа
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: analysis-reports
           path: reports/
@@ -85,8 +88,8 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Проверка, что тесты выполнены
@@ -95,12 +98,12 @@ jobs:
           echo "## Quality Gate: FAILED ❌ — этап Test завершился с ошибкой" >> $GITHUB_STEP_SUMMARY
           exit 1
       - name: Загрузка отчётов тестирования
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: test-reports
           path: reports
       - name: Загрузка отчётов анализа
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: analysis-reports
           path: reports
@@ -114,13 +117,13 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Сборка релизного пакета
         run: |
           mkdir -p dist
           zip -r dist/taskapp-${{ github.sha }}.zip app requirements.txt
       - name: Публикация релиза (артефакт)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: taskapp-release
           path: dist/
