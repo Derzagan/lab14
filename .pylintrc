@@ -1,0 +1,4 @@
+[MAIN]
+disable = missing-module-docstring, missing-class-docstring, missing-function-docstring,
+          too-many-arguments, too-many-positional-arguments, too-many-instance-attributes
+max-line-length = 120

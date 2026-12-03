@@ -1,0 +1,6 @@
+[flake8]
+max-line-length = 120
+exclude = .git,__pycache__,reports
+per-file-ignores =
+    # строки HTML-шаблона страницы
+    app/web.py: E501

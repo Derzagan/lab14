@@ -1,0 +1,130 @@
+# CI/CD Pipeline: Git -> Build -> Test -> Analysis -> Quality Gate -> Deploy
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  build:
+    name: 1. Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получение кода из Git
+        uses: actions/checkout@v4
+      - name: Установка Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Установка зависимостей
+        run: pip install -r requirements.txt
+      - name: Сборка (компиляция модулей и проверка импорта)
+        run: |
+          python -m compileall -q app
+          python -c "from app.web import create_app; create_app(); print('Build OK')"
+
+  test:
+    name: 2. Test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Запуск модульных тестов с покрытием
+        run: >
+          pytest -v
+          --junitxml=reports/junit.xml
+          --html=reports/test-report.html --self-contained-html
+          --cov=app --cov-report=term --cov-report=xml:reports/coverage.xml
+          --cov-report=html:reports/htmlcov
+      - name: Сохранение артефактов тестирования
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
+          retention-days: 30
+
+  analysis:
+    name: 3. Static Analysis
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: flake8 (стиль и ошибки кода)
+        run: |
+          mkdir -p reports
+          flake8 app tests --tee --output-file=reports/flake8.txt || true
+      - name: pylint (качество кода)
+        run: pylint app --exit-zero | tee reports/pylint.txt
+      - name: Сохранение отчётов анализа
+        uses: actions/upload-artifact@v4
+        with:
+          name: analysis-reports
+          path: reports/
+
+  quality-gate:
+    name: 4. Quality Gate
+    needs: [test, analysis]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Проверка, что тесты выполнены
+        if: needs.test.result != 'success'
+        run: |
+          echo "## Quality Gate: FAILED ❌ — этап Test завершился с ошибкой" >> $GITHUB_STEP_SUMMARY
+          exit 1
+      - name: Загрузка отчётов тестирования
+        uses: actions/download-artifact@v4
+        with:
+          name: test-reports
+          path: reports
+      - name: Загрузка отчётов анализа
+        uses: actions/download-artifact@v4
+        with:
+          name: analysis-reports
+          path: reports
+      - name: Проверка критериев качества
+        run: python ci/quality_gate.py reports
+
+  deploy:
+    name: 5. Deploy
+    needs: quality-gate
+    if: github.ref == 'refs/heads/main' && needs.quality-gate.result == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка релизного пакета
+        run: |
+          mkdir -p dist
+          zip -r dist/taskapp-${{ github.sha }}.zip app requirements.txt
+      - name: Публикация релиза (артефакт)
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskapp-release
+          path: dist/
+      - name: Итог развёртывания
+        run: |
+          echo "## 🚀 Deploy выполнен" >> $GITHUB_STEP_SUMMARY
+          echo "Версия: \`${{ github.sha }}\`, пакет: taskapp-${{ github.sha }}.zip" >> $GITHUB_STEP_SUMMARY

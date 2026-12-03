@@ -1,0 +1,13 @@
+{
+  "valid_user": {"email": "student@college.kz", "password": "Qwerty123"},
+  "invalid_emails": ["userexample.com", "user@", "@mail.ru", "user name@mail.ru"],
+  "weak_passwords": ["123", "password", "12345678", ""],
+  "strong_passwords": ["Qwerty123", "Secur3Pass"],
+  "tasks": [
+    {"title": "Подготовить отчёт", "priority": "high",   "deadline": "2026-11-20"},
+    {"title": "Купить продукты",   "priority": "low",    "deadline": "2026-12-05"},
+    {"title": "Отчёт по практике", "priority": "medium", "deadline": "2026-11-28"},
+    {"title": "Позвонить маме",    "priority": "medium", "deadline": null}
+  ],
+  "today": "2026-11-26"
+}
