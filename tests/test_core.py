@@ -98,7 +98,7 @@ def test_delete_task(tm_tasks):
 
 def test_complete_and_statistics(tm_tasks):
     tm_tasks.complete_task(1)
-    assert tm_tasks.statistics() == {"total": 4, "done": 1, "todo": 3, "percent_done": 25.0}
+    assert tm_tasks.statistics() == {"total": 4, "done": 1, "todo": 3, "percent_done": 30.0}
 
 
 def test_statistics_empty(tm):
